@@ -20,7 +20,7 @@ const SCENARIOS=[
 ];
 // Farklı cihazlarda ortak oda kullanacaksanız yayınlamadan önce veritabanı URL'sini buraya yazın.
 // Örnek: https://projem-default-rtdb.europe-west1.firebasedatabase.app
-const FIREBASE_DATABASE_URL='';
+const FIREBASE_DATABASE_URL='https://havucavcisi-default-rtdb.europe-west1.firebasedatabase.app/';
 const $=id=>document.getElementById(id), key=p=>p.join(','), fmt=p=>`(${p[0]}, ${p[1]})`;
 const defaults=(n=0)=>({scenario:n,found:0,moves:[],rabbit:null,rev:Date.now(),updatedBy:''});
 let state=defaults(),room='',role='guesser',channel=null,events=null,dbUrl=FIREBASE_DATABASE_URL,connected=false,sound=true,hover=null,clientId=Math.random().toString(36).slice(2),lastFingerprint='',lastSeen=0;
