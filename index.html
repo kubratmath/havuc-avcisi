@@ -162,6 +162,99 @@ th{
 @keyframes pop{
   50%{transform:scale(1.3)}
 }
+
+/* NOKTA TABANLI KOORDINAT SISTEMI */
+
+.board {
+  position: relative;
+  display: block;
+  touch-action: manipulation;
+}
+
+.plane-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.point-hit {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 4.6%;
+  height: 4.6%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: crosshair;
+  z-index: 2;
+  font-size: clamp(10px, 1.8vw, 21px);
+}
+
+.point-hit::before {
+  content: '';
+  position: absolute;
+  width: 23%;
+  height: 23%;
+  border-radius: 50%;
+  background: #81aa94;
+  opacity: .65;
+}
+
+.point-hit:hover,
+.point-hit:focus-visible {
+  background: #ffdf8c99;
+  outline: 2px solid #eda53a;
+  outline-offset: -2px;
+}
+
+.point-hit.found::before {
+  width: 90%;
+  height: 90%;
+  background: #ffe194;
+  opacity: .9;
+}
+
+.point-hit.future::before {
+  width: 85%;
+  height: 85%;
+  background: #d0efcc;
+  opacity: .9;
+}
+
+.point-hit.miss::before {
+  width: 75%;
+  height: 75%;
+  background: #ffd6d2;
+  opacity: .95;
+}
+
+.point-hit.current {
+  box-shadow: inset 0 0 0 2px #55ae91;
+}
+
+.point-hit .mark {
+  position: relative;
+  z-index: 1;
+  line-height: 1;
+  filter: drop-shadow(0 1px 1px white);
+}
+
+.point-hit .mark.rabbit {
+  position: absolute;
+  transform: translate(-19%, 18%);
+}
+
+.point-hit .mark.carrot {
+  position: absolute;
+  transform: translate(24%, -18%);
+}
+
 </style>
 </head>
 
@@ -226,10 +319,10 @@ th{
 
   <div class="flex flex-wrap justify-between items-center gap-2 mt-3">
     <span id="hoverInfo" class="font-bold text-emerald-700 hidden">
-      Bir karenin üzerine gel: (x, y)
+      Bir noktanın üzerine gel: (x, y)
     </span>
     <span class="axis-number">
-      Karelerin merkezleri koordinat kabul edilir • Eksenler yeşil
+      Koordinatlar çizgilerin kesişim noktalarıdır • Eksenler koyu yeşil
     </span>
   </div>
 </section>
@@ -683,7 +776,9 @@ function clickCell(x,y) {
 // ========================================
 // KOORDİNAT DÜZLEMİNİ OLUŞTURMA
 // ========================================
+
 function renderBoard() {
+
   const sc = SCENARIOS[state.scenario];
 
   const foundSet = new Set(
@@ -699,81 +794,211 @@ function renderBoard() {
   );
 
   const allSet = new Set(sc.points.map(key));
+
   const fragment = document.createDocumentFragment();
 
-  for (let y=10; y>=-10; y--) {
-    for (let x=-10; x<=10; x++) {
-      const p = [x,y];
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const svg = document.createElementNS(NS, 'svg');
+
+  svg.setAttribute('viewBox', '0 0 1000 1000');
+  svg.setAttribute('class', 'plane-lines');
+  svg.setAttribute('aria-hidden', 'true');
+
+  function svgEl(tag, attrs) {
+    const e = document.createElementNS(NS, tag);
+
+    for (const [k, v] of Object.entries(attrs)) {
+      e.setAttribute(k, v);
+    }
+
+    svg.appendChild(e);
+    return e;
+  }
+
+  // KOORDINAT SISTEMI CIZGILERI
+
+  for (let i = -10; i <= 10; i++) {
+
+    const v = 500 + i * 46;
+
+    const stroke = i === 0 ? '#367c61' : '#c7dfce';
+    const sw = i === 0 ? 4 : 1.7;
+
+    svgEl('line', {
+      x1: v,
+      y1: 40,
+      x2: v,
+      y2: 960,
+      stroke,
+      'stroke-width': sw
+    });
+
+    svgEl('line', {
+      x1: 40,
+      y1: v,
+      x2: 960,
+      y2: v,
+      stroke,
+      'stroke-width': sw
+    });
+
+    // EKSEN SAYILARI
+
+    if (i !== 0) {
+
+      const tx = svgEl('text', {
+        x: v,
+        y: 519,
+        'text-anchor': 'middle',
+        'font-size': 15,
+        fill: '#416855'
+      });
+
+      tx.textContent = i;
+
+      const ty = svgEl('text', {
+        x: 480,
+        y: 500 - i * 46,
+        'text-anchor': 'end',
+        'dominant-baseline': 'middle',
+        'font-size': 15,
+        fill: '#416855'
+      });
+
+      ty.textContent = i;
+    }
+  }
+
+  // ORIJIN
+
+  const origin = svgEl('text', {
+    x: 484,
+    y: 519,
+    'text-anchor': 'end',
+    'font-size': 15,
+    fill: '#416855'
+  });
+
+  origin.textContent = '0';
+
+  // EKSEN OKLARI
+
+  svgEl('path', {
+    d: 'M 960 493 L 975 500 L 960 507 M 493 40 L 500 25 L 507 40',
+    fill: 'none',
+    stroke: '#367c61',
+    'stroke-width': 4
+  });
+
+  const xName = svgEl('text', {
+    x: 978,
+    y: 525,
+    'text-anchor': 'middle',
+    'font-size': 22,
+    'font-weight': 700,
+    fill: '#25684c'
+  });
+
+  xName.textContent = 'x';
+
+  const yName = svgEl('text', {
+    x: 522,
+    y: 26,
+    'text-anchor': 'middle',
+    'font-size': 22,
+    'font-weight': 700,
+    fill: '#25684c'
+  });
+
+  yName.textContent = 'y';
+
+  fragment.appendChild(svg);
+
+  // KOORDINAT NOKTALARINI OLUSTUR
+
+  for (let y = 10; y >= -10; y--) {
+
+    for (let x = -10; x <= 10; x++) {
+
+      const p = [x, y];
       const k = key(p);
+
       const el = document.createElement('button');
 
       el.type = 'button';
-      el.className = 'cell'
-        + (x===0 || y===0 ? ' axis' : '')
-        + (x===0 && y===0 ? ' origin' : '')
+
+      el.className = 'point-hit'
         + (foundSet.has(k) ? ' found' : '')
         + (missSet.has(k) && !foundSet.has(k) ? ' miss' : '')
-        + (role==='guide' && allSet.has(k) && !foundSet.has(k) ? ' future' : '')
-        + (state.rabbit && key(state.rabbit)===k ? ' current' : '')
-        + (hover && (hover[0]===x || hover[1]===y) ? ' hoverline' : '')
-        + (hover && key(hover)===k ? ' hovered' : '');
+        + (
+          role === 'guide' &&
+          allSet.has(k) &&
+          !foundSet.has(k)
+            ? ' future'
+            : ''
+        )
+        + (
+          state.rabbit &&
+          key(state.rabbit) === k
+            ? ' current'
+            : ''
+        );
 
-      el.dataset.x = x;
-      el.dataset.y = y;
+      // NOKTANIN KONUMU
+
+      el.style.left = (4 + (x + 10) * 4.6) + '%';
+      el.style.top = (4 + (10 - y) * 4.6) + '%';
 
       el.setAttribute(
         'aria-label',
-        role==='guide' ? fmt(p) : 'Koordinat karesi'
+        role === 'guide' ? fmt(p) : 'Koordinat noktası'
       );
 
-      if (role==='guide') el.title = fmt(p);
-
-      if (x===0 && y===0) {
-        el.innerHTML = '<span class="tiny">0</span>';
-      } else if (x===0) {
-        el.innerHTML = `<span class="tiny">${y}</span>`;
-      } else if (y===0) {
-        el.innerHTML = `<span class="tiny">${x}</span>`;
+      if (role === 'guide') {
+        el.title = fmt(p);
       }
+
+      // HAVUC GOSTERIMI
 
       if (
-        (role==='guide' && allSet.has(k)) ||
+        (role === 'guide' && allSet.has(k)) ||
         foundSet.has(k)
       ) {
-        el.innerHTML += '<span class="carrot">🥕</span>';
+        el.innerHTML += '<span class="mark carrot">🥕</span>';
       }
+
+      // YANLIS TAHMIN GOSTERIMI
 
       if (missSet.has(k) && !foundSet.has(k)) {
-        el.innerHTML += '<span>×</span>';
+        el.innerHTML += '<span class="mark">×</span>';
       }
 
-      if (state.rabbit && key(state.rabbit)===k) {
-        el.innerHTML += '<span class="rabbit">🐰</span>';
+      // TAVSAN GOSTERIMI
+
+      if (
+        state.rabbit &&
+        key(state.rabbit) === k
+      ) {
+        el.innerHTML += '<span class="mark rabbit">🐰</span>';
       }
 
-      el.addEventListener('click',() => clickCell(x,y));
+      // NOKTAYA TIKLAMA
 
-      el.addEventListener('mouseenter',() => {
+      el.addEventListener('click', () => {
+        clickCell(x, y);
+      });
+
+      // REHBER ICIN KOORDINAT ONIZLEMESI
+
+      el.addEventListener('mouseenter', () => {
+
         hover = p;
 
-        if (role==='guide') {
-          $('hoverInfo').textContent = `Hedef kare: ${fmt(p)}`;
+        if (role === 'guide') {
+          $('hoverInfo').textContent =
+            `Hedef nokta: ${fmt(p)}`;
         }
-
-        document.querySelectorAll('.cell').forEach(c => {
-          const cx = +c.dataset.x;
-          const cy = +c.dataset.y;
-
-          c.classList.toggle(
-            'hoverline',
-            cx===x || cy===y
-          );
-
-          c.classList.toggle(
-            'hovered',
-            cx===x && cy===y
-          );
-        });
       });
 
       fragment.appendChild(el);
